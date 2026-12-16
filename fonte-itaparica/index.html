@@ -299,7 +299,15 @@ input[type="date"].in,input[type="time"].in{min-height:56px;-webkit-appearance:n
 .chip img.cl{width:20px;height:20px;border-radius:6px;object-fit:cover;margin:-3px 0 -3px -6px}
 .chip:has(img.cl)::before{display:none}
 </style>
-</head>
+<script>
+/* sempre a versão mais nova: o GitHub guarda a página por até 10 min no celular */
+(function(){var V="2026-12-16-3";window.FI_VER=V;
+function confere(){try{if(sessionStorage.getItem("fi_rl")===V)return;}catch(e){}
+fetch(location.pathname+"?nv="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+var m=t.match(/var V="([^"]+)"/);if(m&&m[1]!==V){try{sessionStorage.setItem("fi_rl",m[1])}catch(e){}
+var u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString());}}).catch(function(){});}
+confere();addEventListener("pageshow",function(e){if(e.persisted)confere();});})();
+</script></head>
 <body>
 <!-- ABERTURA -->
 <div id="carregando" aria-label="Carregando"><div class="marca"><span class="fl" aria-hidden="true"></span><span class="bar" aria-hidden="true"></span><span class="nm"><small>AD FONTE DE VIDA</small><b>ITAPARICA</b></span></div><div class="load" aria-hidden="true"><i></i></div><div class="pw">Tecnologia <span class="sa"><img src="shift-s.png" alt="">Shift <u>Apps</u></span></div></div>
