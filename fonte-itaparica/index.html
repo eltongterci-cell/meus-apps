@@ -290,6 +290,14 @@ input[type="date"].in,input[type="time"].in{min-height:56px;-webkit-appearance:n
 .sw2 input:checked+span{background:var(--ok)}.sw2 input:checked+span::after{transform:translateX(22px)}
 .prevw{padding:14px;border-radius:20px;background:var(--soft)}.prevw .evc{margin:0;pointer-events:none}
 .rodfix{position:sticky;bottom:0;z-index:5;margin:22px -20px calc(-30px - env(safe-area-inset-bottom));padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+
+.minc img.mi,img.mi{object-fit:cover;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+#mvSig.temlogo{background:none;width:auto;height:auto;border-radius:0;overflow:visible}
+#mvSig img.lg{display:block;width:96px;height:96px;border-radius:22px;object-fit:cover;box-shadow:0 6px 20px rgba(15,23,42,.18)}
+.min img.ml{width:18px;height:18px;border-radius:5px;object-fit:cover;vertical-align:-4px;margin-right:6px}
+.min:has(img.ml)::before{display:none}
+.chip img.cl{width:20px;height:20px;border-radius:6px;object-fit:cover;margin:-3px 0 -3px -6px}
+.chip:has(img.cl)::before{display:none}
 </style>
 </head>
 <body>
@@ -545,7 +553,9 @@ const reaisC=c=>reais(c).replace(",00","");
 const ICO={cal:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'};
 const WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>';
 /* uma cor para cada ministério */
-const MIN={"Igreja toda":["#0B2A5B","#E8EEF8","#0B2A5B"],"Legacy":["#7C3AED","#F1EBFF","#5B21B6"],"Mulheres da Fonte":["#DB2777","#FDECF4","#9D174D"],"Fogo na Vila":["#65A30D","#EFF8E1","#3F6212"],"DEEP":["#0284C7","#E6F4FC","#075985"],"Next":["#D97706","#FEF5E3","#92400E"],"Inspire":["#059669","#E6F7F1","#065F46"],"Kids":["#EA580C","#FFF0E6","#9A3412"],"Teste":["#64748B","#F1F3F8","#334155"]};
+const MIN={"Igreja toda":["#0B2A5B","#E8EEF8","#0B2A5B"],"Legacy":["#232A3E","#ECEEF3","#232A3E"],"Mulheres da Fonte":["#C8406A","#FCEAF0","#9B2950"],"Fogo na Vila":["#7FB800","#F1F9DF","#3F5C00"],"DEEP":["#F4520B","#FFEEE6","#B33A05"],"Next":["#4F7CF2","#EBF0FE","#2C52C2"],"Inspire":["#1006C6","#ECEBFC","#1006C6"],"Kids":["#F28A30","#FFF2E6","#B85A0E"],"Teste":["#64748B","#F1F3F8","#334155"]};
+const LOGO={"Legacy":"legacy","Mulheres da Fonte":"mulheres","DEEP":"deep","Next":"next","Inspire":"inspire","Kids":"kids","Fogo na Vila":"fnv"};
+const logo=(m,c)=>LOGO[m]?`<img class="${c}" src="img/min/${LOGO[m]}.jpg" alt="" loading="lazy">`:"";
 const cor=m=>{const c=MIN[m]||MIN["Igreja toda"];return `--c:${c[0]};--c-soft:${c[1]};--c-ink:${c[2]}`};
 /* datas */
 const hojeISO=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
@@ -576,7 +586,7 @@ let toastT;function aviso(t){const el=$("#toast");el.textContent=t;el.classList.
 async function rest(path,opt){const r=await fetch(API+"/rest/v1/"+path,Object.assign({headers:H,cache:"no-store"},opt||{}));if(!r.ok)throw new Error(r.status);return r.json()}
 async function func(body){const r=await fetch(API+"/functions/v1/infinitepay",{method:"POST",headers:H,body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.erro||"erro"),{msg:d.erro});return d}
 const CAMPOS_PUB="slug,nome,quando,local,preco_centavos,ministerio,imagem_url,data,hora_ini,hora_fim";
-const cartao=e=>{const q=quandoDe(e);return `<a class="evc" href="?inscricao=${esc(e.slug)}" style="${cor(e.ministerio)}">${e.imagem_url?`<div class="foto" style="background-image:url(&quot;${esc(e.imagem_url)}&quot;)"></div>`:`<div class="faixa"></div>`}<div class="in2"><span class="min">${esc(e.ministerio||"Igreja toda")}</span><div class="l1"><b>${esc(e.nome)}</b><span class="pr">${reaisC(e.preco_centavos)}</span></div>${q||e.local?`<div class="meta">${q?`<span class="pill">${ICO.cal}${esc(q)}</span>`:""}${e.local?`<span class="pill">${ICO.pin}${esc(e.local)}</span>`:""}</div>`:""}<span class="ir">Fazer inscrição →</span></div></a>`};
+const cartao=e=>{const q=quandoDe(e);return `<a class="evc" href="?inscricao=${esc(e.slug)}" style="${cor(e.ministerio)}">${e.imagem_url?`<div class="foto" style="background-image:url(&quot;${esc(e.imagem_url)}&quot;)"></div>`:`<div class="faixa"></div>`}<div class="in2"><span class="min">${logo(e.ministerio,"ml")}${esc(e.ministerio||"Igreja toda")}</span><div class="l1"><b>${esc(e.nome)}</b><span class="pr">${reaisC(e.preco_centavos)}</span></div>${q||e.local?`<div class="meta">${q?`<span class="pill">${ICO.cal}${esc(q)}</span>`:""}${e.local?`<span class="pill">${ICO.pin}${esc(e.local)}</span>`:""}</div>`:""}<span class="ir">Fazer inscrição →</span></div></a>`};
 
 /* ---------- início ---------- */
 async function home(){
@@ -589,14 +599,14 @@ const MINS_INFO=[["Kids","K","Crianças de 7 a 12 anos"],["Next","N","Adolescent
 async function contaPorMin(){const c={};try{(await rest("eventos?select=ministerio&ativo=eq.true&ministerio=neq.Teste"+FILTRO_DATA())).forEach(e=>{c[e.ministerio]=(c[e.ministerio]||0)+1})}catch(e){}return c}
 async function ministerios(){
   mostra("ministeriosView");
-  const pinta=c=>{$("#minLista").innerHTML=MINS_INFO.map(([n,s,d])=>`<a class="minc" href="?ministerio=${encodeURIComponent(n)}" style="${cor(n)}"><span class="mi">${s}</span><span class="tx"><b>${esc(n)}</b><small>${esc(d)}</small></span>${c[n]?`<span class="n">${c[n]} ${c[n]===1?"evento":"eventos"}</span>`:""}<i aria-hidden="true">›</i></a>`).join("")};
+  const pinta=c=>{$("#minLista").innerHTML=MINS_INFO.map(([n,s,d])=>`<a class="minc" href="?ministerio=${encodeURIComponent(n)}" style="${cor(n)}">${LOGO[n]?logo(n,"mi"):`<span class="mi">${s}</span>`}<span class="tx"><b>${esc(n)}</b><small>${esc(d)}</small></span>${c[n]?`<span class="n">${c[n]} ${c[n]===1?"evento":"eventos"}</span>`:""}<i aria-hidden="true">›</i></a>`).join("")};
   pinta({});pinta(await contaPorMin());
 }
 async function minDetalhe(){
   const m=MINS_INFO.find(x=>x[0]===MINN);
   if(!m){falha("Ministério não encontrado","Volte e escolha um ministério da lista.");return}
   $("#minView").setAttribute("style",cor(m[0]));
-  $("#mvTit").textContent=m[0];$("#mvNome").textContent=m[0];$("#mvSig").textContent=m[1];$("#mvDesc").textContent=m[2];
+  $("#mvTit").textContent=m[0];$("#mvNome").textContent=m[0];$("#mvSig").innerHTML=LOGO[m[0]]?logo(m[0],"lg"):esc(m[1]);$("#mvSig").classList.toggle("temlogo",!!LOGO[m[0]]);$("#mvDesc").textContent=m[2];
   mostra("minView");
   $("#mvEventos").innerHTML='<div class="giro" style="margin:10px auto"></div>';
   try{const l=await rest(`eventos?select=${CAMPOS_PUB}&ativo=eq.true&ministerio=eq.${encodeURIComponent(m[0])}${FILTRO_DATA()}&order=data.asc.nullslast,criado_em.desc`);
@@ -785,7 +795,7 @@ function pintaAdmin(){
   const vis=eventos.filter(e=>grupoDe(e)===aba);
   $("#admLista").innerHTML=vis.length?vis.map(e=>{const pg=contas.pg[e.slug]||0,pd=contas.pd[e.slug]||0,q=quandoDe(e),g=grupoDe(e);
     return `<div class="ade" style="${cor(e.ministerio)}">${e.imagem_url?`<div class="capa" style="background-image:url(&quot;${esc(e.imagem_url)}&quot;)"></div>`:`<div class="faixa"></div>`}<div class="in2">
-      <div class="l1"><div class="tx"><span class="min">${esc(e.ministerio||"Igreja toda")}</span><b>${esc(e.nome)}</b><small>${[reais(e.preco_centavos),q,e.local].filter(Boolean).map(esc).join(" · ")}</small></div><span class="tag ${g==="abertos"?"on":"off"}">${g==="abertos"?"Aberta":g==="arquivados"?"Arquivada":passou(e)?"Já passou":"Encerrada"}</span></div>
+      <div class="l1"><div class="tx"><span class="min">${logo(e.ministerio,"ml")}${esc(e.ministerio||"Igreja toda")}</span><b>${esc(e.nome)}</b><small>${[reais(e.preco_centavos),q,e.local].filter(Boolean).map(esc).join(" · ")}</small></div><span class="tag ${g==="abertos"?"on":"off"}">${g==="abertos"?"Aberta":g==="arquivados"?"Arquivada":passou(e)?"Já passou":"Encerrada"}</span></div>
       <div class="nums"><span><b>${pg}</b> ${pg===1?"pago":"pagos"}${e.vagas?` de ${e.vagas}`:""}</span><span><b>${pd}</b> ${pd===1?"pendente":"pendentes"}</span><span><b>${reaisC(contas.soma[e.slug]||0)}</b></span></div>
       ${e.vagas?`<div class="barra"><i style="width:${Math.min(100,pg/e.vagas*100).toFixed(1)}%"></i></div>`:""}
       <div class="btns"><a class="pri" href="?inscricao=${esc(e.slug)}&lista">Ver inscritos</a>${g==="abertos"?`<button type="button" data-comp="${esc(e.slug)}">Compartilhar</button>`:""}<button type="button" data-edita="${esc(e.slug)}">Editar</button><button type="button" class="mais" data-mais="${esc(e.slug)}" aria-label="Mais opções">⋯</button></div>
@@ -816,7 +826,7 @@ $("#cfgSalvar").addEventListener("click",async()=>{
 
 /* ---------- líder: editor de evento (tela cheia) ---------- */
 let editando=null,fotoNova=null,fotoTirada=false,fotoAtual="",minSel="Igreja toda";
-$("#edMins").innerHTML=Object.keys(MIN).filter(m=>m!=="Teste").map(m=>`<button type="button" class="chip" data-m="${esc(m)}" style="${cor(m)}" aria-pressed="false">${esc(m)}</button>`).join("");
+$("#edMins").innerHTML=Object.keys(MIN).filter(m=>m!=="Teste").map(m=>`<button type="button" class="chip" data-m="${esc(m)}" style="${cor(m)}" aria-pressed="false">${logo(m,"cl")}${esc(m)}</button>`).join("");
 $("#edMins").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;minSel=b.dataset.m;pintaMins();prevEd()});
 function pintaMins(){document.querySelectorAll("#edMins .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===minSel))}
 const centDe=v=>{const d=String(v).replace(/\D/g,"");return d?parseInt(d,10):0};
