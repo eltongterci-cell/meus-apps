@@ -1,0 +1,17 @@
+{
+  "name": "Agendamento Veículo — Instituto Água Viva",
+  "short_name": "Agendamento IAV",
+  "description": "Reserva dos veículos da frota do Instituto Água Viva.",
+  "start_url": "./index.html#colaborador",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f9fc",
+  "theme_color": "#002c68",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
