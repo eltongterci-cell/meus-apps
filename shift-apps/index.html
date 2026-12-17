@@ -45,8 +45,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--azul),var(--azul2
 .mini span{display:flex;align-items:center;gap:6px}.mini svg{width:18px;height:18px;stroke:#16A34A;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fones{position:relative;height:560px}
 .fone{position:absolute;width:250px;aspect-ratio:390/844;border-radius:38px;padding:9px;background:#0F172A;box-shadow:0 30px 60px rgba(11,27,77,.25),0 0 0 1px rgba(255,255,255,.06) inset}
-.fone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:30px}
-.fone::before{content:"";position:absolute;top:16px;left:50%;width:70px;height:20px;margin-left:-35px;border-radius:12px;background:#0F172A;z-index:2}
+.fone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:30px;border-top:30px solid #F6F8FB;background:#F6F8FB}
+.fone::before{content:"";position:absolute;top:17px;left:50%;width:56px;height:14px;margin-left:-28px;border-radius:10px;background:#0F172A;z-index:2}
 .f1{left:4%;top:40px;transform:rotate(-6deg);animation:flut 7s ease-in-out infinite}
 .f2{right:2%;top:0;z-index:2;animation:flut 7s 1.2s ease-in-out infinite}
 @keyframes flut{50%{translate:0 -10px}}
@@ -97,7 +97,7 @@ footer{padding:26px 0;text-align:center;font-size:13px;color:var(--muted)}
   .hero p.lead{margin-left:auto;margin-right:auto}
   .acoes,.mini{justify-content:center}
   .fones{height:430px;max-width:380px;margin:0 auto;width:100%}
-  .fone{width:190px;border-radius:30px;padding:7px}.fone img{border-radius:24px}
+  .fone{width:190px;border-radius:30px;padding:7px}.fone img{border-radius:24px;border-top-width:24px}.fone::before{top:13px;width:46px;height:12px;margin-left:-23px}
   .f1{left:2%;top:30px}.f2{right:2%}
   .grade{grid-template-columns:1fr 1fr}
   .passos{grid-template-columns:1fr 1fr}
