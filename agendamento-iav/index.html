@@ -1087,6 +1087,20 @@ const Trash2 = p => /*#__PURE__*/React.createElement(I, p, /*#__PURE__*/React.cr
 const Edit2 = p => /*#__PURE__*/React.createElement(I, p, /*#__PURE__*/React.createElement("path", {
   d: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"
 }));
+const Clipboard = p => /*#__PURE__*/React.createElement(I, p, /*#__PURE__*/React.createElement("rect", {
+  x: "8", y: "2", width: "8", height: "4", rx: "1"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M9 12h6"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M9 16h4"
+}));
+const Search = p => /*#__PURE__*/React.createElement(I, p, /*#__PURE__*/React.createElement("circle", {
+  cx: "11", cy: "11", r: "7"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "m20 20-3.5-3.5"
+}));
 const CalendarDays = p => /*#__PURE__*/React.createElement(I, p, /*#__PURE__*/React.createElement("rect", {
   x: "3",
   y: "4",
@@ -1661,12 +1675,14 @@ function App() {
     });
     showToast("Solicitação rejeitada");
   };
-  const pickup = async (id, initialKm, fotoId) => {
+  const pickup = async (id, initialKm, fotoId, diario) => {
     await updateRequest(id, {
       status: "in_use",
       pickedUpAt: Date.now(),
       initialKm: Number(initialKm),
-      fotoRetirada: fotoId || null
+      fotoRetirada: fotoId || null,
+      saida: diario || null,
+      achados: (diario && diario.achados && diario.achados.length) ? diario.achados : null
     });
     showToast("Retirada registrada");
   };
@@ -1684,12 +1700,17 @@ function App() {
     setView("dashboard");
     showToast("Solicitação excluída");
   };
-  const ret = async (id, finalKm, fotoId) => {
+  const ret = async (id, finalKm, fotoId, diario) => {
+    const atual = requestsRef.current.find(r => r.id === id);
+    const antes = (atual && atual.achados) || [];
+    const novos = (diario && diario.achados) || [];
     await updateRequest(id, {
       status: "completed",
       returnedAt: Date.now(),
       finalKm: Number(finalKm),
-      fotoDevolucao: fotoId || null
+      fotoDevolucao: fotoId || null,
+      chegada: diario || null,
+      achados: antes.concat(novos).length ? antes.concat(novos) : null
     });
     showToast("Devolução registrada");
   };
@@ -2171,7 +2192,7 @@ function ActiveRequestCard({
     setKm(lastRecordedKm ? String(lastRecordedKm.km) : "");
     setError("");
   };
-  const handlePickup = fotoId => {
+  const handlePickup = (fotoId, diario) => {
     const n = Number(km);
     if (!km || isNaN(n) || n < 0) {
       setError("Informe um valor válido");
@@ -2181,12 +2202,12 @@ function ActiveRequestCard({
       setError(`A KM não pode ser menor que ${lastRecordedKm.km.toLocaleString("pt-BR")} (última registrada)`);
       return;
     }
-    onPickup(request.id, n, fotoId);
+    onPickup(request.id, n, fotoId, diario);
     setShowPickup(false);
     setKm("");
     setError("");
   };
-  const handleReturn = fotoId => {
+  const handleReturn = (fotoId, diario) => {
     const n = Number(km);
     if (!km || isNaN(n) || n < 0) {
       setError("Informe um valor válido");
@@ -2196,7 +2217,7 @@ function ActiveRequestCard({
       setError(`Deve ser maior que ${request.initialKm} km (inicial)`);
       return;
     }
-    onReturn(request.id, n, fotoId);
+    onReturn(request.id, n, fotoId, diario);
     setShowReturn(false);
     setKm("");
     setError("");
@@ -2304,8 +2325,9 @@ function ActiveRequestCard({
     className: "w-3.5 h-3.5"
   }), "Última KM registrada: ", /*#__PURE__*/React.createElement("strong", {
     className: "text-stone-700"
-  }, lastRecordedKm.km.toLocaleString("pt-BR")), " (", lastRecordedKm.who, ")")), request.status === "approved" && showPickup && /*#__PURE__*/React.createElement(KmInput, {
-    label: "Quilometragem inicial",
+  }, lastRecordedKm.km.toLocaleString("pt-BR")), " (", lastRecordedKm.who, ")")), request.status === "approved" && showPickup && /*#__PURE__*/React.createElement(DiarioBordo, {
+    modo: "saida",
+    kmAnterior: lastRecordedKm ? lastRecordedKm.km : null,
     value: km,
     onChange: v => {
       setKm(v);
@@ -2324,8 +2346,9 @@ function ActiveRequestCard({
     className: "w-full sm:w-auto px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition"
   }, /*#__PURE__*/React.createElement(CheckCircle2, {
     className: "w-4 h-4"
-  }), " Registrar devolução"), request.status === "in_use" && showReturn && /*#__PURE__*/React.createElement(KmInput, {
-    label: "Quilometragem final",
+  }), " Registrar devolução"), request.status === "in_use" && showReturn && /*#__PURE__*/React.createElement(DiarioBordo, {
+    modo: "chegada",
+    kmInicial: request.initialKm,
     value: km,
     onChange: v => {
       setKm(v);
@@ -2356,8 +2379,182 @@ async function enviarFoto(file) {
     return null;
   }
 }
-function KmInput({
+/* ============================================================
+   Diário de bordo — o que o condutor preenche na retirada e na
+   devolução. Um passo só: hora e KM já vêm preenchidas, o resto
+   é toque. O quadro de inspeção é separado e opcional.
+   ============================================================ */
+
+const TANQUE = ["Vazio", "1/4", "Meio", "3/4", "Cheio"];
+const PNEUS = ["Bons", "Calibrar", "Trocar"];
+const horaAgora = () => {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+};
+
+/* Botões grandes, lado a lado — mais rápido que um menu no celular */
+function Escolha({
   label,
+  opcoes,
+  valor,
+  onChange,
+  obrigatorio
+}) {
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-medium text-stone-600 mb-1.5 uppercase tracking-wider"
+  }, label, !obrigatorio && /*#__PURE__*/React.createElement("span", {
+    className: "normal-case tracking-normal text-stone-400"
+  }, " · opcional")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5"
+  }, opcoes.map(o => /*#__PURE__*/React.createElement("button", {
+    key: o,
+    type: "button",
+    onClick: () => onChange(valor === o ? "" : o),
+    className: "px-3 py-2.5 rounded-lg text-sm font-medium transition tap-scale ring-1 " + (valor === o ? "bg-teal-700 text-white ring-teal-700" : "bg-white text-stone-700 ring-stone-200 hover:ring-teal-400")
+  }, o))));
+}
+
+/* Um achado da inspeção: foto + comentário */
+function Achado({
+  item,
+  onChange,
+  onRemover
+}) {
+  const fileRef = useRef(null);
+  const escolher = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    let previa = null;
+    try {
+      previa = URL.createObjectURL(f);
+    } catch (_) {}
+    onChange({
+      ...item,
+      arquivo: f,
+      previa
+    });
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "bg-white ring-1 ring-stone-200 rounded-lg p-3 space-y-2.5"
+  }, /*#__PURE__*/React.createElement("input", {
+    ref: fileRef,
+    type: "file",
+    accept: "image/*",
+    capture: "environment",
+    onChange: escolher,
+    className: "hidden"
+  }), item.previa ? /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: item.previa,
+    alt: "Foto do achado",
+    className: "w-20 h-20 object-cover rounded-md ring-1 ring-stone-200"
+  }), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => fileRef.current && fileRef.current.click(),
+    className: "text-xs text-stone-500 hover:text-stone-800 transition"
+  }, "Trocar foto")) : /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => fileRef.current && fileRef.current.click(),
+    className: "w-full px-4 py-3 bg-stone-50 ring-1 ring-stone-200 hover:ring-teal-400 text-stone-700 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition tap-scale"
+  }, /*#__PURE__*/React.createElement(Camera, {
+    className: "w-4 h-4 text-stone-500"
+  }), "Fotografar o que encontrou"), /*#__PURE__*/React.createElement("textarea", {
+    value: item.comentario || "",
+    onChange: e => onChange({
+      ...item,
+      comentario: e.target.value
+    }),
+    placeholder: "Ex.: amassado na porta do motorista",
+    rows: 2,
+    className: "w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 transition"
+  }), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onRemover,
+    className: "text-xs text-stone-500 hover:text-rose-700 transition"
+  }, "Remover este item"));
+}
+/* Diário de bordo e inspeção, como o gestor vê nos detalhes */
+function LinhaDiario({
+  titulo,
+  d,
+  km
+}) {
+  if (!d) return null;
+  const itens = [d.hora ? ["Hora", d.hora] : null, km !== null && km !== undefined ? ["KM", Number(km).toLocaleString("pt-BR")] : null, d.tanque ? ["Tanque", d.tanque] : null, d.pneus ? ["Pneus", d.pneus] : null].filter(Boolean);
+  if (!itens.length) return null;
+  return /*#__PURE__*/React.createElement("div", {
+    className: "bg-stone-50 ring-1 ring-stone-200 rounded-lg p-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs uppercase tracking-wider text-stone-500 mb-1.5"
+  }, titulo), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-x-4 gap-y-1"
+  }, itens.map(([k, v]) => /*#__PURE__*/React.createElement("div", {
+    key: k,
+    className: "text-sm"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-stone-500"
+  }, k, ": "), /*#__PURE__*/React.createElement("span", {
+    className: "text-stone-800 font-medium"
+  }, v)))));
+}
+function BlocoInspecao({
+  request
+}) {
+  const lista = request.achados || [];
+  const temDiario = request.saida || request.chegada;
+  if (!lista.length && !temDiario) return null;
+  return /*#__PURE__*/React.createElement("div", {
+    className: "mb-5"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "font-medium text-sm text-stone-700 mb-3 mt-2 flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement(Clipboard, {
+    className: "w-4 h-4 text-stone-400"
+  }), "Diário de bordo"), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement(LinhaDiario, {
+    titulo: "Saída",
+    d: request.saida,
+    km: request.initialKm
+  }), /*#__PURE__*/React.createElement(LinhaDiario, {
+    titulo: "Chegada",
+    d: request.chegada,
+    km: request.finalKm
+  })), lista.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "mt-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5 mb-2"
+  }, /*#__PURE__*/React.createElement(Search, {
+    className: "w-4 h-4 text-amber-600"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-medium text-sm text-stone-700"
+  }, "Inspeção · ", lista.length === 1 ? "1 achado" : lista.length + " achados")), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, lista.map((a, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "bg-amber-50 ring-1 ring-amber-200 rounded-lg p-3 flex gap-3"
+  }, a.foto ? /*#__PURE__*/React.createElement("a", {
+    href: FOTO_URL(a.foto),
+    target: "_blank",
+    rel: "noopener",
+    className: "shrink-0"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: FOTO_URL(a.foto),
+    alt: "Achado da inspeção",
+    className: "w-20 h-20 object-cover rounded-md ring-1 ring-amber-200"
+  })) : null, /*#__PURE__*/React.createElement("div", {
+    className: "min-w-0 flex-1"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-sm text-stone-800 break-words"
+  }, a.comentario || "—"), a.em && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-stone-500 mt-1"
+  }, fmtDateTime(a.em))))))));
+}
+function DiarioBordo({
+  modo,
+  kmAnterior,
+  kmInicial,
   value,
   onChange,
   error,
@@ -2365,11 +2562,18 @@ function KmInput({
   onCancel,
   help
 }) {
+  const chegada = modo === "chegada";
+  const [enviando, setEnviando] = useState(false);
+  const [progresso, setProgresso] = useState("");
+  const [hora, setHora] = useState(horaAgora);
+  const [tanque, setTanque] = useState("");
+  const [pneus, setPneus] = useState("");
+  const [achados, setAchados] = useState([]);
   const [foto, setFoto] = useState(null);
   const [previa, setPrevia] = useState(null);
-  const [enviando, setEnviando] = useState(false);
+  const [erroLocal, setErroLocal] = useState("");
   const fileRef = useRef(null);
-  const escolher = e => {
+  const escolherPainel = e => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     setFoto(f);
@@ -2377,18 +2581,66 @@ function KmInput({
       setPrevia(URL.createObjectURL(f));
     } catch (_) {}
   };
+  const rodados = (() => {
+    const a = Number(kmInicial);
+    const b = Number(value);
+    if (!chegada || !value || isNaN(b) || isNaN(a) || b < a) return null;
+    return b - a;
+  })();
   const confirmar = async () => {
-    if (!foto) return onConfirm(null);
+    setErroLocal("");
+    if (!tanque) return setErroLocal("Informe como está o tanque.");
+    const faltaTexto = achados.find(a => !(a.comentario || "").trim());
+    if (faltaTexto) return setErroLocal("Escreva o que você encontrou em cada item da inspeção.");
     setEnviando(true);
-    const id = await enviarFoto(foto);
+    let fotoId = null;
+    if (foto) {
+      setProgresso("Enviando a foto do painel…");
+      fotoId = await enviarFoto(foto);
+    }
+    const lista = [];
+    for (let i = 0; i < achados.length; i++) {
+      const a = achados[i];
+      let id = null;
+      if (a.arquivo) {
+        setProgresso(`Enviando a foto ${i + 1} de ${achados.length} da inspeção…`);
+        id = await enviarFoto(a.arquivo);
+      }
+      lista.push({
+        foto: id,
+        comentario: (a.comentario || "").trim(),
+        em: Date.now()
+      });
+    }
+    setProgresso("");
     setEnviando(false);
-    onConfirm(id);
+    onConfirm(fotoId, {
+      hora,
+      tanque,
+      pneus,
+      achados: lista
+    });
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "bg-stone-50 rounded-xl p-4 ring-1 ring-stone-200 space-y-3"
+    className: "bg-stone-50 rounded-xl p-4 ring-1 ring-stone-200 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 text-teal-800"
+  }, /*#__PURE__*/React.createElement(Clipboard, {
+    className: "w-4 h-4"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-serif text-base"
+  }, chegada ? "Diário de bordo · chegada" : "Diário de bordo · saída")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-3"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "block text-xs font-medium text-stone-600 mb-1.5 uppercase tracking-wider"
-  }, label), /*#__PURE__*/React.createElement("input", {
+  }, chegada ? "Hora da chegada" : "Hora da saída"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: hora,
+    onChange: e => setHora(e.target.value),
+    className: "w-full px-3 py-3 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 transition"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-medium text-stone-600 mb-1.5 uppercase tracking-wider"
+  }, chegada ? "KM na chegada" : "KM na saída"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     inputMode: "numeric",
     value: value,
@@ -2396,18 +2648,35 @@ function KmInput({
     placeholder: "Ex.: 12345",
     className: "w-full px-3 py-3 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 transition",
     autoFocus: true
-  }), help && /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-stone-500 mt-2"
+  }))), rodados !== null && /*#__PURE__*/React.createElement("div", {
+    className: "bg-white ring-1 ring-teal-200 rounded-lg px-3 py-2.5 flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs text-stone-600 uppercase tracking-wider"
+  }, "Rodou nesta viagem"), /*#__PURE__*/React.createElement("span", {
+    className: "font-serif text-lg text-teal-900"
+  }, rodados.toLocaleString("pt-BR"), " km")), help && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-stone-500"
   }, help), error && /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-rose-600 mt-2 flex items-center gap-1"
+    className: "text-xs text-rose-600 flex items-center gap-1"
   }, /*#__PURE__*/React.createElement(AlertCircle, {
     className: "w-3.5 h-3.5"
-  }), " ", error)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("input", {
+  }), " ", error), /*#__PURE__*/React.createElement(Escolha, {
+    label: "Tanque",
+    opcoes: TANQUE,
+    valor: tanque,
+    onChange: setTanque,
+    obrigatorio: true
+  }), !chegada && /*#__PURE__*/React.createElement(Escolha, {
+    label: "Pneus",
+    opcoes: PNEUS,
+    valor: pneus,
+    onChange: setPneus
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("input", {
     ref: fileRef,
     type: "file",
     accept: "image/*",
     capture: "environment",
-    onChange: escolher,
+    onChange: escolherPainel,
     className: "hidden"
   }), previa ? /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-3 bg-white ring-1 ring-stone-200 rounded-lg p-2"
@@ -2435,16 +2704,51 @@ function KmInput({
     className: "w-4 h-4 text-stone-500"
   }), "Fotografar o painel"), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-stone-500 mt-1.5"
-  }, "A foto comprova a quilometragem. Recomendada, mas não obrigatória.")), /*#__PURE__*/React.createElement("div", {
+  }, "A foto comprova a quilometragem. Recomendada, não obrigatória.")), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-stone-200 pt-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-start gap-2 mb-1"
+  }, /*#__PURE__*/React.createElement(Search, {
+    className: "w-4 h-4 text-stone-500 mt-0.5 shrink-0"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-medium text-stone-800"
+  }, "Inspeção do veículo"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-stone-500"
+  }, "Encontrou algo fora do normal? Fotografe e escreva o que é. Pode registrar quantos itens precisar."))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2.5 mt-3"
+  }, achados.map((a, i) => /*#__PURE__*/React.createElement(Achado, {
+    key: a.k,
+    item: a,
+    onChange: novo => setAchados(achados.map((x, j) => j === i ? novo : x)),
+    onRemover: () => setAchados(achados.filter((_, j) => j !== i))
+  }))), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => setAchados([...achados, {
+      k: Math.random().toString(36).slice(2),
+      comentario: ""
+    }]),
+    className: "mt-2.5 w-full px-4 py-3 bg-white ring-1 ring-dashed ring-stone-300 hover:ring-teal-400 text-stone-700 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition tap-scale"
+  }, /*#__PURE__*/React.createElement(Plus, {
+    className: "w-4 h-4 text-stone-500"
+  }), achados.length === 0 ? "Registrar um achado" : "Adicionar outro achado"), achados.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-stone-400 mt-2"
+  }, "Se estiver tudo certo, pode deixar vazio.")), erroLocal && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-rose-600 flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement(AlertCircle, {
+    className: "w-3.5 h-3.5"
+  }), " ", erroLocal), progresso && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-stone-500"
+  }, progresso), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: onCancel,
-    className: "px-4 py-3 bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-100 rounded-lg text-sm font-medium transition tap-scale"
+    disabled: enviando,
+    className: "px-4 py-3 bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-100 rounded-lg text-sm font-medium transition tap-scale disabled:opacity-50"
   }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
     onClick: confirmar,
     disabled: enviando,
     className: "flex-1 px-4 py-3 bg-teal-700 hover:bg-teal-800 disabled:bg-stone-300 text-white rounded-lg text-sm font-medium transition tap-scale"
-  }, enviando ? "Enviando foto…" : "Confirmar")));
+  }, enviando ? "Salvando…" : chegada ? "Concluir a viagem" : "Confirmar a saída")));
 }
 /* ============================================================
    Painel do Gestor
@@ -5739,7 +6043,9 @@ function DetailView({
     className: "w-full h-32 object-cover rounded-lg ring-1 ring-stone-200"
   }), /*#__PURE__*/React.createElement("div", {
     className: "text-xs text-stone-500 mt-1"
-  }, "Devolução · ", request.finalKm?.toLocaleString("pt-BR"), " km")))), /*#__PURE__*/React.createElement("h3", {
+  }, "Devolução · ", request.finalKm?.toLocaleString("pt-BR"), " km")))), /*#__PURE__*/React.createElement(BlocoInspecao, {
+    request: request
+  }), /*#__PURE__*/React.createElement("h3", {
     className: "font-medium text-sm text-stone-700 mb-3 mt-2"
   }, "Linha do tempo"), /*#__PURE__*/React.createElement("div", {
     className: "space-y-3"
